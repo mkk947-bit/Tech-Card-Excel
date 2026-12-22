@@ -448,6 +448,7 @@ class MainActivity : Activity() {
         tvCounter.text = "إجمالي الأجهزة المسجلة لـ (${spCorps.selectedItem}): ${records.size}"
     }
 
+    
     private fun exportOfficialExcel() {
         if (records.isEmpty()) {
             Toast.makeText(this, "الجدول فارغ! أضف جهازاً واحداً على الأقل", Toast.LENGTH_SHORT).show()
@@ -462,25 +463,49 @@ class MainActivity : Activity() {
 
         val file = File(cacheDir, "${cardType}_${safeCorps}.xls")
         val sb = StringBuilder()
-        sb.append("<html dir='rtl' lang='ar'><head><meta charset='UTF-8'><style>")
+        sb.append("<html xmlns:x='urn:schemas-microsoft-com:office:excel' dir='rtl' lang='ar'><head><meta charset='UTF-8'>")
+        sb.append("<xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>كشف فني</x:Name>")
+        sb.append("<x:WorksheetOptions><x:DisplayRightToLeft/><x:PageSetup><x:Layout x:Orientation='Landscape'/></x:PageSetup></x:WorksheetOptions>")
+        sb.append("</x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><style>")
         sb.append("body{font-family:Arial,sans-serif;direction:rtl;}")
-        sb.append("table{border-collapse:collapse;width:100%;direction:rtl;}")
-        sb.append("td,th{border:1px solid #000;padding:8px;text-align:center;font-size:13pt;}")
-        sb.append(".hdr{background:#E5E7EB;font-weight:bold;}")
-        sb.append(".box{border:2px solid #000;font-size:15pt;font-weight:bold;background:#F3F4F6;}")
-        sb.append(".nb td{border:none;font-weight:bold;}")
+        sb.append("table{border-collapse:collapse;table-layout:fixed;width:960px;direction:rtl;}")
+        sb.append("td,th{border:1px solid #000;padding:8px;text-align:center;vertical-align:middle;font-size:12pt;word-wrap:break-word;}")
+        sb.append(".hdr{background:#D9E1F2;font-weight:bold;height:38px;}")
+        sb.append(".box{border:2px solid #000;font-size:15pt;font-weight:bold;background:#F2F2F2;}")
+        sb.append(".nb td{border:none;font-weight:bold;font-size:12pt;}")
         sb.append("</style></head><body>")
-        sb.append("<table class='nb'><tr>")
-        sb.append("<td style='text-align:right;'>الجمهورية العربية السورية<br>وزارة الدفاع<br>فرع الصيانة / الرحبة الشمالية</td>")
-        sb.append("<td class='box'>$cardType<br>رقم البطاقة: ( $cardNo )</td>")
-        sb.append("<td style='text-align:left;'>رقم طلب الإصلاح: $reqNo<br>تاريخه: $reqDate</td>")
-        sb.append("</tr><tr><td colspan='3' style='text-align:right;padding-top:10px;'>الجهة الوارد منها: <u>&nbsp;&nbsp;$corpsName&nbsp;&nbsp;</u></td></tr></table><br>")
-        sb.append("<table><tr class='hdr'><th>م</th><th>نوع العتاد</th><th>الطراز</th><th>S/N</th><th>الفحوص المجراة / العمل المنفذ</th><th>نتيجة الفحص</th><th>التوصية</th></tr>")
-        for ((i, r) in records.withIndex()) {
-            sb.append("<tr><td>${i + 1}</td><td>${r.optString("equipType")}</td><td>${r.optString("model")}</td><td>${r.optString("serial")}</td><td>${r.optString("tests")}</td><td>${r.optString("result")}</td><td>${r.optString("notes")}</td></tr>")
+
+        sb.append("<table class='nb'><tr style='height:75px;'>")
+        sb.append("<td colspan='2' style='text-align:right;line-height:1.5;'>الجمهورية العربية السورية<br>وزارة الدفاع<br>فرع الصيانة / الرحبة الشمالية</td>")
+        sb.append("<td colspan='3' class='box' style='border:2px solid #000;'>$cardType<br><span style='font-size:13pt;'>رقم البطاقة: ( $cardNo )</span></td>")
+        sb.append("<td colspan='2' style='text-align:right;border:1px solid #000;line-height:1.6;'>رقم طلب الإصلاح: $reqNo<br>تاريخه: $reqDate</td>")
+        sb.append("</tr><tr style='height:38px;'><td colspan='7' style='text-align:right;font-size:13pt;'>الجهة الوارد منها: <u>&nbsp;&nbsp;&nbsp;$corpsName&nbsp;&nbsp;&nbsp;</u></td></tr></table>")
+
+        sb.append("<table><tr class='hdr'>")
+        sb.append("<th style='width:45px;'>م</th>")
+        sb.append("<th style='width:165px;'>نوع العتاد</th>")
+        sb.append("<th style='width:100px;'>الطراز</th>")
+        sb.append("<th style='width:140px;'>S/N</th>")
+        sb.append("<th style='width:220px;'>الفحوص المجراة / العمل المنفذ</th>")
+        sb.append("<th style='width:130px;'>نتيجة الفحص</th>")
+        sb.append("<th style='width:160px;'>التوصية</th></tr>")
+
+        val totalRows = maxOf(17, records.size)
+        for (i in 0 until totalRows) {
+            if (i < records.size) {
+                val r = records[i]
+                sb.append("<tr style='height:30px;'><td>${i + 1}</td><td>${r.optString("equipType")}</td><td>${r.optString("model")}</td><td style='font-weight:bold;'>${r.optString("serial")}</td><td>${r.optString("tests")}</td><td>${r.optString("result")}</td><td>${r.optString("notes")}</td></tr>")
+            } else {
+                sb.append("<tr style='height:28px;'><td>${i + 1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>")
+            }
         }
-        sb.append("</table><br><br><table class='nb'><tr><td>منظم البطاقة<br><br>....................</td><td>رئيس القسم<br><br>....................</td><td>رئيس الفرع<br><br>....................</td></tr></table>")
-        sb.append("</body></html>")
+        sb.append("</table><br>")
+
+        sb.append("<table class='nb'><tr style='height:65px;'>")
+        sb.append("<td colspan='2'>منظم البطاقة<br><br>........................</td>")
+        sb.append("<td colspan='3'>رئيس القسم<br><br>........................</td>")
+        sb.append("<td colspan='2'>رئيس الفرع<br><br>........................</td>")
+        sb.append("</tr></table></body></html>")
 
         FileOutputStream(file).use { out ->
             out.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()))
