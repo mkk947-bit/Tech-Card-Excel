@@ -38,6 +38,9 @@ class MainActivity : Activity() {
     private lateinit var etTests: AutoCompleteTextView
     private lateinit var etResult: AutoCompleteTextView
     private lateinit var etNotes: EditText
+    private lateinit var etOrganizer: EditText
+    private lateinit var etTechnician: EditText
+    private lateinit var etInspector: EditText
     private lateinit var tvCounter: TextView
     private lateinit var listItems: ListView
     private lateinit var adapter: ArrayAdapter<String>
@@ -46,16 +49,17 @@ class MainActivity : Activity() {
     private val displayList = mutableListOf<String>()
     private var photoUri: Uri? = null
     private var scanMode = 0
+    private var currentTheme = 0
 
-    private val cBg = Color.parseColor("#0B1120")
-    private val cCard = Color.parseColor("#162032")
-    private val cInput = Color.parseColor("#0F172A")
-    private val cGold = Color.parseColor("#D4AF37")
-    private val cPrimary = Color.parseColor("#0284C7")
-    private val cSuccess = Color.parseColor("#059669")
-    private val cDanger = Color.parseColor("#DC2626")
-    private val cText = Color.parseColor("#F8FAFC")
-    private val cSub = Color.parseColor("#94A3B8")
+    private var cBg = 0
+    private var cCard = 0
+    private var cInput = 0
+    private var cAccent = 0
+    private var cPrimary = 0
+    private var cSuccess = 0
+    private var cDanger = 0
+    private var cText = 0
+    private var cSub = 0
 
     private val modelToTypeMap = mapOf(
         "RD985" to "ربيتر هيتيرا",
@@ -77,9 +81,42 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        currentTheme = getSharedPreferences("TechCardsDB", MODE_PRIVATE).getInt("theme_idx", 0)
+        applyPalette(currentTheme)
         window.statusBarColor = cBg
         buildModernUI()
         loadCorpsData()
+    }
+
+    private fun applyPalette(idx: Int) {
+        when (idx) {
+            1 -> { // أخضر عسكري زيتي وذهبي
+                cBg = Color.parseColor("#0D1B12"); cCard = Color.parseColor("#162B1E"); cInput = Color.parseColor("#0B160F")
+                cAccent = Color.parseColor("#EAB308"); cPrimary = Color.parseColor("#15803D"); cSuccess = Color.parseColor("#059669")
+                cDanger = Color.parseColor("#DC2626"); cText = Color.parseColor("#F8FAFC"); cSub = Color.parseColor("#A7F3D0")
+            }
+            2 -> { // رمادي فولاذي وأزرق سماوي
+                cBg = Color.parseColor("#111827"); cCard = Color.parseColor("#1F2937"); cInput = Color.parseColor("#0F172A")
+                cAccent = Color.parseColor("#38BDF8"); cPrimary = Color.parseColor("#0284C7"); cSuccess = Color.parseColor("#10B981")
+                cDanger = Color.parseColor("#EF4444"); cText = Color.parseColor("#F9FAFB"); cSub = Color.parseColor("#9CA3AF")
+            }
+            3 -> { // نهاري فاتح وأنيق
+                cBg = Color.parseColor("#F1F5F9"); cCard = Color.parseColor("#FFFFFF"); cInput = Color.parseColor("#F8FAFC")
+                cAccent = Color.parseColor("#B45309"); cPrimary = Color.parseColor("#0369A1"); cSuccess = Color.parseColor("#047857")
+                cDanger = Color.parseColor("#B91C1C"); cText = Color.parseColor("#0F172A"); cSub = Color.parseColor("#475569")
+            }
+            else -> { // كحلي ملكي وذهبي
+                cBg = Color.parseColor("#0B1120"); cCard = Color.parseColor("#162032"); cInput = Color.parseColor("#0F172A")
+                cAccent = Color.parseColor("#D4AF37"); cPrimary = Color.parseColor("#0284C7"); cSuccess = Color.parseColor("#059669")
+                cDanger = Color.parseColor("#DC2626"); cText = Color.parseColor("#F8FAFC"); cSub = Color.parseColor("#94A3B8")
+            }
+        }
+    }
+
+    private fun switchTheme(idx: Int) {
+        currentTheme = idx
+        getSharedPreferences("TechCardsDB", MODE_PRIVATE).edit().putInt("theme_idx", idx).apply()
+        recreate()
     }
 
     private fun pill(color: Int, r: Float = 12f, strokeColor: Int = 0) = GradientDrawable().apply {
@@ -88,26 +125,28 @@ class MainActivity : Activity() {
         if (strokeColor != 0) setStroke((1.5f * resources.displayMetrics.density).toInt(), strokeColor)
     }
 
+    private fun fieldLabel(title: String): TextView = TextView(this).apply {
+        text = title
+        setTextColor(cAccent)
+        textSize = 12f
+        setTypeface(null, Typeface.BOLD)
+        setPadding(4, 10, 4, 2)
+    }
+
     private fun clearSpinner(items: Array<String>): Spinner = Spinner(this).apply {
         adapter = object : ArrayAdapter<String>(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, items) {
             override fun getView(pos: Int, cv: View?, parent: ViewGroup): View {
                 return (super.getView(pos, cv, parent) as TextView).apply {
-                    setTextColor(Color.BLACK)
-                    textSize = 15f
-                    setTypeface(null, Typeface.BOLD)
-                    setPadding(24, 18, 24, 18)
+                    setTextColor(Color.BLACK); textSize = 15f; setTypeface(null, Typeface.BOLD); setPadding(24, 18, 24, 18)
                 }
             }
             override fun getDropDownView(pos: Int, cv: View?, parent: ViewGroup): View {
                 return (super.getDropDownView(pos, cv, parent) as TextView).apply {
-                    setTextColor(Color.BLACK)
-                    setBackgroundColor(Color.WHITE)
-                    textSize = 15f
-                    setPadding(24, 22, 24, 22)
+                    setTextColor(Color.BLACK); setBackgroundColor(Color.WHITE); textSize = 15f; setPadding(24, 22, 24, 22)
                 }
             }
         }
-        background = pill(Color.WHITE, 10f, cGold)
+        background = pill(Color.WHITE, 10f, cAccent)
     }
 
     private fun styledEdit(hintText: String, defaultVal: String = ""): EditText = EditText(this).apply {
@@ -116,9 +155,9 @@ class MainActivity : Activity() {
         setHintTextColor(cSub)
         setTextColor(cText)
         textSize = 14f
-        background = pill(cInput, 10f, Color.parseColor("#334155"))
-        setPadding(24, 18, 24, 18)
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 7, 0, 7) }
+        background = pill(cInput, 10f, Color.parseColor("#475569"))
+        setPadding(24, 16, 24, 16)
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 2, 0, 6) }
     }
 
     private fun styledAuto(hintText: String, defaultVal: String, items: Array<String>): AutoCompleteTextView =
@@ -129,52 +168,69 @@ class MainActivity : Activity() {
             setTextColor(cText)
             textSize = 14f
             threshold = 1
-            background = pill(cInput, 10f, Color.parseColor("#334155"))
-            setPadding(24, 18, 24, 18)
+            background = pill(cInput, 10f, Color.parseColor("#475569"))
+            setPadding(24, 16, 24, 16)
             setAdapter(ArrayAdapter(this@MainActivity, android.R.layout.simple_dropdown_item_1line, items))
             setOnClickListener { showDropDown() }
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 7, 0, 7) }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 2, 0, 6) }
         }
 
     private fun buildModernUI() {
+        val prefs = getSharedPreferences("TechCardsDB", MODE_PRIVATE)
         val scroll = ScrollView(this).apply { setBackgroundColor(cBg) }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(26, 26, 26, 26)
         }
 
+        // الترويسة + شريط اختيار ألوان الواجهة
         val banner = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = pill(cCard, 16f, cGold)
-            setPadding(24, 20, 24, 20)
+            background = pill(cCard, 16f, cAccent)
+            setPadding(20, 18, 20, 18)
             gravity = Gravity.CENTER
         }
         banner.addView(TextView(this).apply {
             text = "الجمهورية العربية السورية - وزارة الدفاع"
-            setTextColor(cGold); textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            setTextColor(cAccent); textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
         })
         banner.addView(TextView(this).apply {
             text = "فرع الصيانة / الرحبة الشمالية - كشف وإصلاح العتاد"
-            setTextColor(cText); textSize = 13f; gravity = Gravity.CENTER
-            setPadding(0, 4, 0, 0)
+            setTextColor(cText); textSize = 13f; gravity = Gravity.CENTER; setPadding(0, 4, 0, 10)
         })
+
+        // أزرار تغيير ألوان الواجهة
+        val themeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        val themeNames = arrayOf("كحلي", "عسكري", "فولاذي", "نهاري")
+        val themeColors = arrayOf("#0B1120", "#15803D", "#38BDF8", "#F1F5F9")
+        for (i in 0..3) {
+            val btnT = Button(this).apply {
+                text = themeNames[i]
+                textSize = 11f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(if (i == 3 || i == 2) Color.BLACK else Color.WHITE)
+                background = pill(Color.parseColor(themeColors[i]), 20f, if (currentTheme == i) cAccent else Color.GRAY)
+                layoutParams = LinearLayout.LayoutParams(0, 85, 1f).apply { setMargins(4, 0, 4, 0) }
+                setOnClickListener { switchTheme(i) }
+            }
+            themeRow.addView(btnT)
+        }
+        banner.addView(themeRow)
         root.addView(banner)
 
+        // بطاقة اختيار الفيلق
         val corpsCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = pill(cCard, 14f)
-            setPadding(22, 18, 22, 18)
+            setPadding(22, 16, 22, 16)
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 14, 0, 14) }
         }
-        corpsCard.addView(TextView(this).apply {
-            text = "الجهة الوارد منها / الفيلق (ملف إكسل مستقل لكل فيلق):"
-            setTextColor(cSub); textSize = 12f; setTypeface(null, Typeface.BOLD)
-        })
+        corpsCard.addView(fieldLabel("الجهة الوارد منها / الفيلق:"))
 
         val corpsList = arrayOf("الفيلق الأول", "الفيلق الثاني", "الفيلق الثالث", "الفيلق الرابع", "الفيلق الخامس", "الرحبة الشمالية")
         spCorps = clearSpinner(corpsList).apply {
             setSelection(1)
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 8, 0, 8) }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 4, 0, 8) }
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { loadCorpsData() }
                 override fun onNothingSelected(p: AdapterView<*>?) {}
@@ -184,7 +240,7 @@ class MainActivity : Activity() {
 
         tvCounter = TextView(this).apply {
             text = "إجمالي الأجهزة المسجلة: 0"
-            setTextColor(Color.parseColor("#38BDF8")); textSize = 14f; setTypeface(null, Typeface.BOLD)
+            setTextColor(cPrimary); textSize = 14f; setTypeface(null, Typeface.BOLD)
         }
         corpsCard.addView(tvCounter)
         root.addView(corpsCard)
@@ -192,9 +248,10 @@ class MainActivity : Activity() {
         val formCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = pill(cCard, 14f)
-            setPadding(22, 18, 22, 18)
+            setPadding(22, 16, 22, 16)
         }
 
+        formCard.addView(fieldLabel("نوع المعاملة / البطاقة:"))
         spCardType = clearSpinner(arrayOf("بطاقة كشف فني", "بطاقة إصلاح عتاد فني")).apply {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 4, 0, 8) }
         }
@@ -202,32 +259,41 @@ class MainActivity : Activity() {
 
         val today = SimpleDateFormat("yyyy/MM/dd", Locale.US).format(Date())
         val rowNums = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        etCardNo = styledEdit("رقم البطاقة", "5").apply {
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(0, 6, 6, 6) }
+
+        val colCardNo = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(0, 0, 6, 0) }
         }
-        etReqNo = styledEdit("رقم طلب الإصلاح", "4").apply {
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(6, 6, 0, 6) }
+        colCardNo.addView(fieldLabel("رقم البطاقة:"))
+        etCardNo = styledEdit("رقم البطاقة", "5")
+        colCardNo.addView(etCardNo)
+
+        val colReqNo = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(6, 0, 0, 0) }
         }
-        rowNums.addView(etCardNo); rowNums.addView(etReqNo)
+        colReqNo.addView(fieldLabel("رقم طلب الإصلاح (الوصل):"))
+        etReqNo = styledEdit("رقم الوصل", "4")
+        colReqNo.addView(etReqNo)
+
+        rowNums.addView(colCardNo); rowNums.addView(colReqNo)
         formCard.addView(rowNums)
 
-        etReqDate = styledEdit("تاريخ طلب الإصلاح", today)
+        formCard.addView(fieldLabel("تاريخ طلب الإصلاح:"))
+        etReqDate = styledEdit("YYYY/MM/DD", today)
         formCard.addView(etReqDate)
 
-        val scanRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 10, 0, 10)
-        }
+        val scanRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 12, 0, 8) }
         val btnSmartCam = Button(this).apply {
-            text = "📸 تعرف ذكي بالكاميرا"
-            setTextColor(Color.BLACK); background = pill(cGold); setTypeface(null, Typeface.BOLD); textSize = 12f
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1.1f).apply { setMargins(0, 0, 6, 0) }
+            text = "📸 تصوير الملصق (ذكي)"
+            setTextColor(Color.BLACK); background = pill(cAccent); setTypeface(null, Typeface.BOLD); textSize = 12f
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(0, 0, 6, 0) }
             setOnClickListener { startCameraCapture(2) }
         }
         val btnBarcode = Button(this).apply {
-            text = "🔍 باركود S/N"
+            text = "🔍 مسح باركود S/N"
             setTextColor(Color.WHITE); background = pill(cPrimary); setTypeface(null, Typeface.BOLD); textSize = 12f
-            layoutParams = LinearLayout.LayoutParams(0, -2, 0.9f).apply { setMargins(6, 0, 0, 0) }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(6, 0, 0, 0) }
             setOnClickListener { startCameraCapture(1) }
         }
         scanRow.addView(btnSmartCam); scanRow.addView(btnBarcode)
@@ -236,24 +302,46 @@ class MainActivity : Activity() {
         val equipTypes = arrayOf("ربيتر هيتيرا", "قبضة لاسلكية هيتيرا", "جهاز قاعدة / عربة هيتيرا", "جهاز اتصال لاسلكي", "وحدة تغذية / شاحن")
         val models = modelToTypeMap.keys.toTypedArray()
 
-        etEquipType = styledAuto("نوع العتاد (كتابة أو من الكاميرا)", "ربيتر هيتيرا", equipTypes)
-        etModel = styledAuto("الطراز (مثال: RD985 / PD785)", "RD985", models)
-        etSerial = styledEdit("الرقم التسلسلي S/N (كتابة أو باركود)")
-        etTests = styledAuto("الفحوص المجراة / العمل المنفذ", "فحص شامل وبرمجة", arrayOf("فحص شامل وبرمجة", "تصفير وإعادة برمجة", "صيانة دائرة الإرسال", "فحص استطاعة واستقبال", "استبدال قطع"))
-        etResult = styledAuto("نتيجة الفحص", "صالح للعمل", arrayOf("صالح للعمل", "تم الإصلاح بنجاح", "يحتاج قطع تبديل", "خارج الخدمة"))
-        etNotes = styledEdit("التوصية / الملاحظات", "-")
-
+        formCard.addView(fieldLabel("نوع العتاد:"))
+        etEquipType = styledAuto("اختر أو اكتب نوع العتاد", "ربيتر هيتيرا", equipTypes)
         formCard.addView(etEquipType)
+
+        formCard.addView(fieldLabel("طراز الجهاز (Model):"))
+        etModel = styledAuto("مثال: RD985 / MD785 / PD785", "RD985", models)
         formCard.addView(etModel)
+
+        formCard.addView(fieldLabel("الرقم التسلسلي (S/N):"))
+        etSerial = styledEdit("امسح الباركود أو اكتب S/N هنا")
         formCard.addView(etSerial)
+
+        formCard.addView(fieldLabel("الفحوص المجراة / العمل المنفذ:"))
+        etTests = styledAuto("الفحص أو العمل المنفذ", "فحص شامل وبرمجة", arrayOf("فحص شامل وبرمجة", "تصفير وإعادة برمجة", "صيانة دائرة الإرسال", "فحص استطاعة واستقبال", "استبدال قطع"))
         formCard.addView(etTests)
+
+        formCard.addView(fieldLabel("نتيجة الفحص:"))
+        etResult = styledAuto("حالة الجهاز بعد الفحص", "صالح للعمل", arrayOf("صالح للعمل", "تم الإصلاح بنجاح", "يحتاج قطع تبديل", "خارج الخدمة"))
         formCard.addView(etResult)
+
+        formCard.addView(fieldLabel("التوصية / الملاحظات:"))
+        etNotes = styledEdit("اكتب التوصية أو اتركها (-)", "-")
         formCard.addView(etNotes)
+
+        formCard.addView(fieldLabel("اسم منظم الطلب / البطاقة:"))
+        etOrganizer = styledEdit("أدخل اسم منظم الطلب", prefs.getString("staff_org", "") ?: "")
+        formCard.addView(etOrganizer)
+
+        formCard.addView(fieldLabel("اسم فني الصيانة:"))
+        etTechnician = styledEdit("أدخل اسم فني الصيانة", prefs.getString("staff_tech", "") ?: "")
+        formCard.addView(etTechnician)
+
+        formCard.addView(fieldLabel("اسم مسؤول الكشف الفني / رئيس القسم:"))
+        etInspector = styledEdit("أدخل اسم مسؤول الكشف الفني", prefs.getString("staff_insp", "") ?: "")
+        formCard.addView(etInspector)
 
         val btnAdd = Button(this).apply {
             text = "➕ إضافة الجهاز إلى سجل الفيلق"
             setTextColor(Color.WHITE); background = pill(cSuccess); setTypeface(null, Typeface.BOLD)
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 12, 0, 0) }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 14, 0, 0) }
             setOnClickListener { addRecord() }
         }
         formCard.addView(btnAdd)
@@ -321,79 +409,81 @@ class MainActivity : Activity() {
             startActivityForResult(intent, 300)
         } catch (e: Exception) {
             photoUri = null
-            try {
-                startActivityForResult(Intent(MediaStore.ACTION_IMAGE_CAPTURE), 301)
-            } catch (ex: Exception) {
-                Toast.makeText(this, "تعذر فتح الكاميرا: ${ex.message}", Toast.LENGTH_LONG).show()
-            }
+            try { startActivityForResult(Intent(MediaStore.ACTION_IMAGE_CAPTURE), 301) }
+            catch (ex: Exception) { Toast.makeText(this, "تعذر فتح الكاميرا", Toast.LENGTH_SHORT).show() }
         }
     }
 
     override fun onRequestPermissionsResult(req: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(req, perms, res)
-        if (req == 200 && res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED) {
-            startCameraCapture(scanMode)
-        } else {
-            Toast.makeText(this, "يجب منح صلاحية الكاميرا للتصوير", Toast.LENGTH_SHORT).show()
-        }
+        if (req == 200 && res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED) startCameraCapture(scanMode)
+        else Toast.makeText(this, "يجب منح صلاحية الكاميرا للتصوير", Toast.LENGTH_SHORT).show()
     }
 
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         super.onActivityResult(req, res, data)
         if ((req == 300 || req == 301) && res == RESULT_OK) {
-            val image = if (req == 300 && photoUri != null) {
-                InputImage.fromFilePath(this, photoUri!!)
-            } else {
+            val image = if (req == 300 && photoUri != null) InputImage.fromFilePath(this, photoUri!!)
+            else {
                 val bmp = data?.extras?.get("data") as? Bitmap ?: return
                 InputImage.fromBitmap(bmp, 0)
             }
-            if (scanMode == 1) {
-                BarcodeScanning.getClient().process(image).addOnSuccessListener { barcodes ->
-                    val code = barcodes.firstOrNull()?.rawValue
-                    if (!code.isNullOrEmpty()) {
-                        etSerial.setText(code.trim())
-                        Toast.makeText(this, "تم مسح الباركود: $code", Toast.LENGTH_SHORT).show()
-                    } else Toast.makeText(this, "لم يُعثر على باركود واضح", Toast.LENGTH_SHORT).show()
+            BarcodeScanning.getClient().process(image).addOnSuccessListener { barcodes ->
+                val barcodeVal = barcodes.firstOrNull()?.rawValue?.trim()
+                if (!barcodeVal.isNullOrEmpty() && barcodeVal.length >= 6) {
+                    etSerial.setText(barcodeVal)
+                    Toast.makeText(this, "تم التقاط السيريال: $barcodeVal", Toast.LENGTH_SHORT).show()
+                    if (scanMode == 1) return@addOnSuccessListener
                 }
-            } else {
                 TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(image).addOnSuccessListener { visionText ->
-                    val upperText = visionText.text.uppercase()
+                    val upperText = visionText.text.uppercase().replace("O", "0").replace(" ", "")
+                    val rawUpper = visionText.text.uppercase()
+
                     var detectedModel = ""
                     for ((modelKey, equipName) in modelToTypeMap) {
-                        if (upperText.contains(modelKey)) {
+                        if (rawUpper.contains(modelKey)) {
                             detectedModel = modelKey
                             etModel.setText(modelKey)
                             etEquipType.setText(equipName)
                             break
                         }
                     }
-                    val snRegex = Regex("[A-Z0-9]{8,14}")
+                    if (!barcodeVal.isNullOrEmpty() && barcodeVal.length >= 6) return@addOnSuccessListener
+
+                    val snRegex = Regex("[A-Z0-9]{7,16}")
                     val serials = snRegex.findAll(upperText).map { it.value }
-                        .filter { it.any { c -> c.isDigit() } && it.any { c -> c.isLetter() } && !modelToTypeMap.containsKey(it) }
+                        .filter { it.count { c -> c.isDigit() } >= 4 && !modelToTypeMap.containsKey(it) && !it.startsWith("HYTERA") }
                         .distinct().toList()
 
                     if (serials.size == 1) {
                         etSerial.setText(serials[0])
-                        val msg = if (detectedModel.isNotEmpty()) "تم التعرف على: $detectedModel | S/N: ${serials[0]}" else "تم استخراج S/N: ${serials[0]}"
-                        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, "تم استخراج S/N: ${serials[0]}", Toast.LENGTH_LONG).show()
                     } else if (serials.size > 1) {
                         AlertDialog.Builder(this)
-                            .setTitle("تم التعرف على ${serials.size} أجهزة")
-                            .setMessage("الطراز المكتشف: ${detectedModel.ifEmpty { etModel.text }}\nالأرقام التسلسلية:\n${serials.joinToString("\n")}")
+                            .setTitle("تم العثور على ${serials.size} أرقام تسلسلية")
+                            .setMessage("اختر السيريال أو أضفها جميعاً:\n${serials.joinToString("\n")}")
                             .setPositiveButton("إضافة الكل للجدول") { _, _ ->
                                 for (sn in serials) { etSerial.setText(sn); addRecord(silent = true) }
-                                Toast.makeText(this, "تمت إضافة ${serials.size} أجهزة بنجاح!", Toast.LENGTH_LONG).show()
+                                Toast.makeText(this, "تمت إضافة ${serials.size} أجهزة!", Toast.LENGTH_LONG).show()
                             }
-                            .setNeutralButton("إدخال الأول فقط") { _, _ -> etSerial.setText(serials[0]) }
+                            .setNeutralButton("اختيار الأول فقط") { _, _ -> etSerial.setText(serials[0]) }
                             .show()
                     } else if (detectedModel.isNotEmpty()) {
-                        Toast.makeText(this, "تم التعرف على الطراز ($detectedModel) - امسح الباركود للرقم التسلسلي", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, "تم التعرف على الطراز ($detectedModel) - اقترب أكثر من ملصق S/N", Toast.LENGTH_LONG).show()
                     } else {
-                        Toast.makeText(this, "لم يتم التعرف على بيانات الجهاز، حاول تصوير الملصق بوضوح", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, "لم يتم التقاط السيريال، اقترب من ملصق الباركود", Toast.LENGTH_LONG).show()
                     }
                 }
             }
         }
+    }
+
+    private fun saveStaffNames() {
+        getSharedPreferences("TechCardsDB", MODE_PRIVATE).edit()
+            .putString("staff_org", etOrganizer.text.toString().trim())
+            .putString("staff_tech", etTechnician.text.toString().trim())
+            .putString("staff_insp", etInspector.text.toString().trim())
+            .apply()
     }
 
     private fun addRecord(silent: Boolean = false) {
@@ -402,6 +492,7 @@ class MainActivity : Activity() {
             if (!silent) Toast.makeText(this, "يرجى كتابة أو مسح الرقم التسلسلي S/N", Toast.LENGTH_SHORT).show()
             return
         }
+        saveStaffNames()
         val obj = JSONObject().apply {
             put("cardType", spCardType.selectedItem.toString())
             put("cardNo", etCardNo.text.toString().trim())
@@ -413,6 +504,7 @@ class MainActivity : Activity() {
             put("tests", etTests.text.toString().trim())
             put("result", etResult.text.toString().trim())
             put("notes", etNotes.text.toString().trim())
+            put("tech", etTechnician.text.toString().trim())
         }
         records.add(obj)
         saveCorpsData()
@@ -448,18 +540,21 @@ class MainActivity : Activity() {
         tvCounter.text = "إجمالي الأجهزة المسجلة لـ (${spCorps.selectedItem}): ${records.size}"
     }
 
-    
     private fun exportOfficialExcel() {
         if (records.isEmpty()) {
             Toast.makeText(this, "الجدول فارغ! أضف جهازاً واحداً على الأقل", Toast.LENGTH_SHORT).show()
             return
         }
+        saveStaffNames()
         val corpsName = spCorps.selectedItem.toString()
         val safeCorps = corpsName.replace(" ", "_").replace("/", "-")
         val cardType = spCardType.selectedItem.toString()
         val cardNo = etCardNo.text.toString().trim()
         val reqNo = etReqNo.text.toString().trim()
         val reqDate = etReqDate.text.toString().trim()
+        val orgName = etOrganizer.text.toString().trim().ifEmpty { "........................" }
+        val techName = etTechnician.text.toString().trim().ifEmpty { "........................" }
+        val inspName = etInspector.text.toString().trim().ifEmpty { "........................" }
 
         val file = File(cacheDir, "${cardType}_${safeCorps}.xls")
         val sb = StringBuilder()
@@ -502,9 +597,9 @@ class MainActivity : Activity() {
         sb.append("</table><br>")
 
         sb.append("<table class='nb'><tr style='height:65px;'>")
-        sb.append("<td colspan='2'>منظم البطاقة<br><br>........................</td>")
-        sb.append("<td colspan='3'>رئيس القسم<br><br>........................</td>")
-        sb.append("<td colspan='2'>رئيس الفرع<br><br>........................</td>")
+        sb.append("<td colspan='2'>منظم الطلب / البطاقة<br><br>$orgName</td>")
+        sb.append("<td colspan='3'>فني الصيانة<br><br>$techName</td>")
+        sb.append("<td colspan='2'>مسؤول الكشف الفني<br><br>$inspName</td>")
         sb.append("</tr></table></body></html>")
 
         FileOutputStream(file).use { out ->
