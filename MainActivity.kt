@@ -88,6 +88,28 @@ class MainActivity : Activity() {
         if (strokeColor != 0) setStroke((1.5f * resources.displayMetrics.density).toInt(), strokeColor)
     }
 
+    private fun clearSpinner(items: Array<String>): Spinner = Spinner(this).apply {
+        adapter = object : ArrayAdapter<String>(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, items) {
+            override fun getView(pos: Int, cv: View?, parent: ViewGroup): View {
+                return (super.getView(pos, cv, parent) as TextView).apply {
+                    setTextColor(Color.BLACK)
+                    textSize = 15f
+                    setTypeface(null, Typeface.BOLD)
+                    setPadding(24, 18, 24, 18)
+                }
+            }
+            override fun getDropDownView(pos: Int, cv: View?, parent: ViewGroup): View {
+                return (super.getDropDownView(pos, cv, parent) as TextView).apply {
+                    setTextColor(Color.BLACK)
+                    setBackgroundColor(Color.WHITE)
+                    textSize = 15f
+                    setPadding(24, 22, 24, 22)
+                }
+            }
+        }
+        background = pill(Color.WHITE, 10f, cGold)
+    }
+
     private fun styledEdit(hintText: String, defaultVal: String = ""): EditText = EditText(this).apply {
         hint = hintText
         setText(defaultVal)
@@ -145,15 +167,13 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 14, 0, 14) }
         }
         corpsCard.addView(TextView(this).apply {
-            text = "الجهة / الفيلق (ملف إكسل مستقل لكل فيلق):"
+            text = "الجهة الوارد منها / الفيلق (ملف إكسل مستقل لكل فيلق):"
             setTextColor(cSub); textSize = 12f; setTypeface(null, Typeface.BOLD)
         })
 
         val corpsList = arrayOf("الفيلق الأول", "الفيلق الثاني", "الفيلق الثالث", "الفيلق الرابع", "الفيلق الخامس", "الرحبة الشمالية")
-        spCorps = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, corpsList)
+        spCorps = clearSpinner(corpsList).apply {
             setSelection(1)
-            setBackgroundColor(Color.WHITE)
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 8, 0, 8) }
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { loadCorpsData() }
@@ -175,9 +195,7 @@ class MainActivity : Activity() {
             setPadding(22, 18, 22, 18)
         }
 
-        spCardType = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, arrayOf("بطاقة كشف فني", "بطاقة إصلاح عتاد فني"))
-            setBackgroundColor(Color.WHITE)
+        spCardType = clearSpinner(arrayOf("بطاقة كشف فني", "بطاقة إصلاح عتاد فني")).apply {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 4, 0, 8) }
         }
         formCard.addView(spCardType)
@@ -201,15 +219,15 @@ class MainActivity : Activity() {
             setPadding(0, 10, 0, 10)
         }
         val btnSmartCam = Button(this).apply {
-            text = "📸 تعرف ذكي على الجهاز / البطاقة"
+            text = "📸 تعرف ذكي بالكاميرا"
             setTextColor(Color.BLACK); background = pill(cGold); setTypeface(null, Typeface.BOLD); textSize = 12f
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1.2f).apply { setMargins(0, 0, 6, 0) }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1.1f).apply { setMargins(0, 0, 6, 0) }
             setOnClickListener { startCameraCapture(2) }
         }
         val btnBarcode = Button(this).apply {
             text = "🔍 باركود S/N"
             setTextColor(Color.WHITE); background = pill(cPrimary); setTypeface(null, Typeface.BOLD); textSize = 12f
-            layoutParams = LinearLayout.LayoutParams(0, -2, 0.8f).apply { setMargins(6, 0, 0, 0) }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 0.9f).apply { setMargins(6, 0, 0, 0) }
             setOnClickListener { startCameraCapture(1) }
         }
         scanRow.addView(btnSmartCam); scanRow.addView(btnBarcode)
@@ -241,7 +259,11 @@ class MainActivity : Activity() {
         formCard.addView(btnAdd)
         root.addView(formCard)
 
-        adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, displayList)
+        adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, displayList) {
+            override fun getView(pos: Int, cv: View?, parent: ViewGroup): View {
+                return (super.getView(pos, cv, parent) as TextView).apply { setTextColor(Color.BLACK); textSize = 13f }
+            }
+        }
         listItems = ListView(this).apply {
             this.adapter = this@MainActivity.adapter
             setBackgroundColor(Color.WHITE)
@@ -259,10 +281,10 @@ class MainActivity : Activity() {
 
         val actionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val btnExport = Button(this).apply {
-            text = "📊 إصدار ملف إكسل للفيلق"
+            text = "📊 إصدار ملف إكسل مطابق للنموذج"
             setTextColor(Color.WHITE); background = pill(cPrimary); setTypeface(null, Typeface.BOLD)
             layoutParams = LinearLayout.LayoutParams(0, -2, 2f).apply { setMargins(0, 0, 8, 0) }
-            setOnClickListener { exportExcelCsv() }
+            setOnClickListener { exportOfficialExcel() }
         }
         val btnClear = Button(this).apply {
             text = "تصفير"
@@ -289,15 +311,42 @@ class MainActivity : Activity() {
             return
         }
         scanMode = mode
-        val imgFile = File(cacheDir, "device_scan.jpg")
-        photoUri = FileProvider.getUriForFile(this, "$packageName.provider", imgFile)
-        startActivityForResult(Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply { putExtra(MediaStore.EXTRA_OUTPUT, photoUri) }, 300)
+        try {
+            val imgFile = File(cacheDir, "device_scan.jpg")
+            photoUri = FileProvider.getUriForFile(this, "$packageName.provider", imgFile)
+            val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivityForResult(intent, 300)
+        } catch (e: Exception) {
+            photoUri = null
+            try {
+                startActivityForResult(Intent(MediaStore.ACTION_IMAGE_CAPTURE), 301)
+            } catch (ex: Exception) {
+                Toast.makeText(this, "تعذر فتح الكاميرا: ${ex.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(req: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(req, perms, res)
+        if (req == 200 && res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED) {
+            startCameraCapture(scanMode)
+        } else {
+            Toast.makeText(this, "يجب منح صلاحية الكاميرا للتصوير", Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         super.onActivityResult(req, res, data)
-        if (req == 300 && res == RESULT_OK && photoUri != null) {
-            val image = InputImage.fromFilePath(this, photoUri!!)
+        if ((req == 300 || req == 301) && res == RESULT_OK) {
+            val image = if (req == 300 && photoUri != null) {
+                InputImage.fromFilePath(this, photoUri!!)
+            } else {
+                val bmp = data?.extras?.get("data") as? Bitmap ?: return
+                InputImage.fromBitmap(bmp, 0)
+            }
             if (scanMode == 1) {
                 BarcodeScanning.getClient().process(image).addOnSuccessListener { barcodes ->
                     val code = barcodes.firstOrNull()?.rawValue
@@ -309,7 +358,6 @@ class MainActivity : Activity() {
             } else {
                 TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(image).addOnSuccessListener { visionText ->
                     val upperText = visionText.text.uppercase()
-
                     var detectedModel = ""
                     for ((modelKey, equipName) in modelToTypeMap) {
                         if (upperText.contains(modelKey)) {
@@ -319,7 +367,6 @@ class MainActivity : Activity() {
                             break
                         }
                     }
-
                     val snRegex = Regex("[A-Z0-9]{8,14}")
                     val serials = snRegex.findAll(upperText).map { it.value }
                         .filter { it.any { c -> c.isDigit() } && it.any { c -> c.isLetter() } && !modelToTypeMap.containsKey(it) }
@@ -340,7 +387,7 @@ class MainActivity : Activity() {
                             .setNeutralButton("إدخال الأول فقط") { _, _ -> etSerial.setText(serials[0]) }
                             .show()
                     } else if (detectedModel.isNotEmpty()) {
-                        Toast.makeText(this, "تم التعرف على الطراز ($detectedModel) - يرجى مسح الباركود للرقم التسلسلي", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, "تم التعرف على الطراز ($detectedModel) - امسح الباركود للرقم التسلسلي", Toast.LENGTH_LONG).show()
                     } else {
                         Toast.makeText(this, "لم يتم التعرف على بيانات الجهاز، حاول تصوير الملصق بوضوح", Toast.LENGTH_LONG).show()
                     }
@@ -366,7 +413,6 @@ class MainActivity : Activity() {
             put("tests", etTests.text.toString().trim())
             put("result", etResult.text.toString().trim())
             put("notes", etNotes.text.toString().trim())
-            put("entryDate", SimpleDateFormat("yyyy/MM/dd", Locale.US).format(Date()))
         }
         records.add(obj)
         saveCorpsData()
@@ -402,30 +448,52 @@ class MainActivity : Activity() {
         tvCounter.text = "إجمالي الأجهزة المسجلة لـ (${spCorps.selectedItem}): ${records.size}"
     }
 
-    private fun exportExcelCsv() {
+    private fun exportOfficialExcel() {
         if (records.isEmpty()) {
             Toast.makeText(this, "الجدول فارغ! أضف جهازاً واحداً على الأقل", Toast.LENGTH_SHORT).show()
             return
         }
-        val corpsName = spCorps.selectedItem.toString().replace(" ", "_").replace("/", "-")
-        val file = File(cacheDir, "كشف_فني_$corpsName.csv")
+        val corpsName = spCorps.selectedItem.toString()
+        val safeCorps = corpsName.replace(" ", "_").replace("/", "-")
+        val cardType = spCardType.selectedItem.toString()
+        val cardNo = etCardNo.text.toString().trim()
+        val reqNo = etReqNo.text.toString().trim()
+        val reqDate = etReqDate.text.toString().trim()
+
+        val file = File(cacheDir, "${cardType}_${safeCorps}.xls")
+        val sb = StringBuilder()
+        sb.append("<html dir='rtl' lang='ar'><head><meta charset='UTF-8'><style>")
+        sb.append("body{font-family:Arial,sans-serif;direction:rtl;}")
+        sb.append("table{border-collapse:collapse;width:100%;direction:rtl;}")
+        sb.append("td,th{border:1px solid #000;padding:8px;text-align:center;font-size:13pt;}")
+        sb.append(".hdr{background:#E5E7EB;font-weight:bold;}")
+        sb.append(".box{border:2px solid #000;font-size:15pt;font-weight:bold;background:#F3F4F6;}")
+        sb.append(".nb td{border:none;font-weight:bold;}")
+        sb.append("</style></head><body>")
+        sb.append("<table class='nb'><tr>")
+        sb.append("<td style='text-align:right;'>الجمهورية العربية السورية<br>وزارة الدفاع<br>فرع الصيانة / الرحبة الشمالية</td>")
+        sb.append("<td class='box'>$cardType<br>رقم البطاقة: ( $cardNo )</td>")
+        sb.append("<td style='text-align:left;'>رقم طلب الإصلاح: $reqNo<br>تاريخه: $reqDate</td>")
+        sb.append("</tr><tr><td colspan='3' style='text-align:right;padding-top:10px;'>الجهة الوارد منها: <u>&nbsp;&nbsp;$corpsName&nbsp;&nbsp;</u></td></tr></table><br>")
+        sb.append("<table><tr class='hdr'><th>م</th><th>نوع العتاد</th><th>الطراز</th><th>S/N</th><th>الفحوص المجراة / العمل المنفذ</th><th>نتيجة الفحص</th><th>التوصية</th></tr>")
+        for ((i, r) in records.withIndex()) {
+            sb.append("<tr><td>${i + 1}</td><td>${r.optString("equipType")}</td><td>${r.optString("model")}</td><td>${r.optString("serial")}</td><td>${r.optString("tests")}</td><td>${r.optString("result")}</td><td>${r.optString("notes")}</td></tr>")
+        }
+        sb.append("</table><br><br><table class='nb'><tr><td>منظم البطاقة<br><br>....................</td><td>رئيس القسم<br><br>....................</td><td>رئيس الفرع<br><br>....................</td></tr></table>")
+        sb.append("</body></html>")
+
         FileOutputStream(file).use { out ->
             out.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()))
-            val sb = StringBuilder()
-            sb.appendLine("م,الجهة / الفيلق,نوع البطاقة,رقم البطاقة,رقم طلب الإصلاح,تاريخ الطلب,نوع العتاد,الطراز,الرقم التسلسلي S/N,الفحوص المجراة,نتيجة الفحص,التوصية,تاريخ الكشف")
-            for ((i, r) in records.withIndex()) {
-                sb.appendLine("${i + 1},\"${spCorps.selectedItem}\",\"${r.optString("cardType")}\",\"${r.optString("cardNo")}\",\"${r.optString("reqNo")}\",\"${r.optString("reqDate")}\",\"${r.optString("equipType")}\",\"${r.optString("model")}\",\"${r.optString("serial")}\",\"${r.optString("tests")}\",\"${r.optString("result")}\",\"${r.optString("notes")}\",\"${r.optString("entryDate")}\"")
-            }
             out.write(sb.toString().toByteArray(Charsets.UTF_8))
         }
 
         val uri = FileProvider.getUriForFile(this, "$packageName.provider", file)
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/csv"
+            type = "application/vnd.ms-excel"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "كشف فني - ${spCorps.selectedItem}")
+            putExtra(Intent.EXTRA_SUBJECT, "$cardType - $corpsName")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        startActivity(Intent.createChooser(shareIntent, "إرسال أو حفظ ملف إكسل (${spCorps.selectedItem})"))
+        startActivity(Intent.createChooser(shareIntent, "فتح أو مشاركة ملف الإكسل ($corpsName)"))
     }
 }
