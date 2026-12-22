@@ -26,6 +26,12 @@ jobs:
           mkdir -p app/src/main/res/xml
           cp MainActivity.kt app/src/main/java/com/custom/techcard/
 
+          cat << 'EOF' > gradle.properties
+          android.useAndroidX=true
+          android.enableJetifier=true
+          android.suppressUnsupportedCompileSdk=34
+          EOF
+
           cat << 'EOF' > settings.gradle
           pluginManagement {
               repositories {
